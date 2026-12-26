@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini AlphaZero — AI Tic-Tac-Toe</title>
+  <meta name="description" content="Play Tic-Tac-Toe against a Mini AlphaZero neural network trained with Monte Carlo Tree Search and self-play." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-overlay"></div>
+  <canvas id="particles-canvas" aria-hidden="true"></canvas>
+
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M8 8l8 8M16 8l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="3" fill="currentColor" opacity="0.3"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <span class="logo-title">Mini AlphaZero</span>
+        <span class="logo-sub">Neural Game AI</span>
+      </div>
+    </div>
+    <div class="header-status">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">Connecting…</span>
+    </div>
+  </header>
+
+  <main class="main-layout">
+    <aside class="panel panel-left" aria-label="AI analysis panel">
+      <div class="panel-header">
+        <span class="panel-icon">🧠</span>
+        <h2 class="panel-title">Neural Analysis</h2>
+      </div>
+
+      <div class="brain-card">
+        <div class="brain-label">Position Value</div>
+        <div class="value-meter-wrap">
+          <div class="value-meter">
+            <div class="value-bar" id="value-bar"></div>
+            <div class="value-center-line"></div>
+          </div>
+          <div class="value-labels">
+            <span>AI Wins</span>
+            <span>Neutral</span>
+            <span>You Win</span>
+          </div>
+        </div>
+        <div class="value-number" id="value-number">—</div>
+      </div>
+
+      <div class="brain-card">
+        <div class="brain-label">Move Heatmap</div>
+        <div class="heatmap-grid" id="heatmap-grid" aria-hidden="true">
+          <div class="hm-cell" data-idx="0"></div>
+          <div class="hm-cell" data-idx="1"></div>
+          <div class="hm-cell" data-idx="2"></div>
+          <div class="hm-cell" data-idx="3"></div>
+          <div class="hm-cell" data-idx="4"></div>
+          <div class="hm-cell" data-idx="5"></div>
+          <div class="hm-cell" data-idx="6"></div>
+          <div class="hm-cell" data-idx="7"></div>
+          <div class="hm-cell" data-idx="8"></div>
+        </div>
+        <div class="heatmap-legend">
+          <span>Low priority</span>
+          <div class="legend-bar"></div>
+          <span>High priority</span>
+        </div>
+      </div>
+
+      <div class="brain-card">
+        <div class="brain-label">MCTS Info</div>
+        <div class="mcts-stats" id="mcts-stats">
+          <div class="stat-row">
+            <span>Simulations</span>
+            <span class="stat-val" id="stat-sims">150</span>
+          </div>
+          <div class="stat-row">
+            <span>Algorithm</span>
+            <span class="stat-val">PUCT</span>
+          </div>
+          <div class="stat-row">
+            <span>Network</span>
+            <span class="stat-val">MLP 64h</span>
+          </div>
+          <div class="stat-row">
+            <span>Trained via</span>
+            <span class="stat-val">Self-play</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="brain-card">
+        <div class="brain-label">Move History</div>
+        <div class="move-history" id="move-history">
+          <div class="history-empty">No moves yet</div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="game-section">
+      <div class="game-title-row">
+        <div class="player-badge" id="badge-human">
+          <div class="badge-symbol x-symbol">✕</div>
+          <div class="badge-info">
+            <div class="badge-name">You</div>
+            <div class="badge-score" id="score-human">0</div>
+          </div>
+        </div>
+
+        <div class="vs-divider">VS</div>
+
+        <div class="player-badge" id="badge-ai">
+          <div class="badge-info right">
+            <div class="badge-name">AlphaZero</div>
+            <div class="badge-score" id="score-ai">0</div>
+          </div>
+          <div class="badge-symbol o-symbol">○</div>
+        </div>
+      </div>
+
+      <div class="turn-indicator" id="turn-indicator">
+        <div class="turn-dot"></div>
+        <span id="turn-text">Your turn</span>
+      </div>
+
+      <div class="board-container">
+        <div class="board" id="board" role="grid" aria-label="Tic-Tac-Toe board">
+          <div class="board-lines">
+            <div class="vline v1"></div>
+            <div class="vline v2"></div>
+            <div class="hline h1"></div>
+            <div class="hline h2"></div>
+          </div>
+          <div class="cell" role="gridcell" tabindex="0" data-idx="0" id="cell-0" aria-label="Cell 0 empty"></div>
+          <div class="cell" role="gridcell" tabindex="0" data-idx="1" id="cell-1" aria-label="Cell 1 empty"></div>
+          <div class="cell" role="gridcell" tabindex="0" data-idx="2" id="cell-2" aria-label="Cell 2 empty"></div>
+          <div class="cell" role="gridcell" tabindex="0" data-idx="3" id="cell-3" aria-label="Cell 3 empty"></div>
+          <div class="cell" role="gridcell" tabindex="0" data-idx="4" id="cell-4" aria-label="Cell 4 empty"></div>
+          <div class="cell" role="gridcell" tabindex="0" data-idx="5" id="cell-5" aria-label="Cell 5 empty"></div>
+          <div class="cell" role="gridcell" tabindex="0" data-idx="6" id="cell-6" aria-label="Cell 6 empty"></div>
+          <div class="cell" role="gridcell" tabindex="0" data-idx="7" id="cell-7" aria-label="Cell 7 empty"></div>
+          <div class="cell" role="gridcell" tabindex="0" data-idx="8" id="cell-8" aria-label="Cell 8 empty"></div>
+        </div>
+
+        <div class="thinking-overlay" id="thinking-overlay" aria-hidden="true">
+          <div class="thinking-ring"></div>
+          <div class="thinking-ring ring2"></div>
+          <div class="thinking-text">AI Thinking…</div>
+        </div>
+
+        <div class="result-overlay" id="result-overlay" aria-live="polite">
+          <div class="result-card">
+            <div class="result-emoji" id="result-emoji">🎉</div>
+            <div class="result-title" id="result-title">You Win!</div>
+            <div class="result-subtitle" id="result-subtitle">Well played!</div>
+            <button class="btn-play-again" id="btn-play-again" onclick="resetGame()">Play Again</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-reset" id="btn-reset" onclick="resetGame()" aria-label="New game">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M1 4v6h6M23 20v-6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          New Game
+        </button>
+
+        <div class="toggle-group" role="group" aria-label="Go first or second">
+          <button class="toggle-btn active" id="toggle-first" onclick="setHumanFirst(true)">Go First</button>
+          <button class="toggle-btn" id="toggle-second" onclick="setHumanFirst(false)">Go Second</button>
+        </div>
+
+        <button class="btn btn-hint" id="btn-hint" onclick="showHint()" aria-label="Show hint">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 16v-4M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Hint
+        </button>
+      </div>
+    </section>
+
+    <aside class="panel panel-right" aria-label="Score and stats panel">
+      <div class="panel-header">
+        <span class="panel-icon">📊</span>
+        <h2 class="panel-title">Statistics</h2>
+      </div>
+
+      <div class="scoreboard">
+        <div class="score-card win">
+          <div class="score-icon">🏆</div>
+          <div class="score-label">Your Wins</div>
+          <div class="score-val" id="total-wins">0</div>
+        </div>
+        <div class="score-card loss">
+          <div class="score-icon">🤖</div>
+          <div class="score-label">AI Wins</div>
+          <div class="score-val" id="total-ai-wins">0</div>
+        </div>
+        <div class="score-card draw">
+          <div class="score-icon">🤝</div>
+          <div class="score-label">Draws</div>
+          <div class="score-val" id="total-draws">0</div>
+        </div>
+      </div>
+
+      <div class="win-rate-card">
+        <div class="brain-label">Win Rate</div>
+        <div class="win-rate-bar-wrap">
+          <div class="win-rate-bar">
+            <div class="wr-segment wr-win" id="wr-win"></div>
+            <div class="wr-segment wr-draw" id="wr-draw"></div>
+            <div class="wr-segment wr-loss" id="wr-loss"></div>
+          </div>
+        </div>
+        <div class="win-rate-labels">
+          <span class="wr-label win" id="wr-pct-win">0%</span>
+          <span class="wr-label draw" id="wr-pct-draw">0%</span>
+          <span class="wr-label loss" id="wr-pct-loss">0%</span>
+        </div>
+      </div>
+
+      <div class="panel-header" style="margin-top:1.5rem">
+        <span class="panel-icon">⚡</span>
+        <h2 class="panel-title">About AlphaZero</h2>
+      </div>
+
+      <div class="info-cards">
+        <div class="info-card">
+          <div class="info-step">1</div>
+          <div class="info-body">
+            <div class="info-title">Self-Play</div>
+            <div class="info-text">The AI plays thousands of games against itself to generate training data.</div>
+          </div>
+        </div>
+        <div class="info-card">
+          <div class="info-step">2</div>
+          <div class="info-body">
+            <div class="info-title">Neural Network</div>
+            <div class="info-text">A policy+value network learns to predict winning moves from game outcomes.</div>
+          </div>
+        </div>
+        <div class="info-card">
+          <div class="info-step">3</div>
+          <div class="info-body">
+            <div class="info-title">MCTS Guidance</div>
+            <div class="info-text">Monte Carlo Tree Search uses the network's predictions to plan ahead smartly.</div>
+          </div>
+        </div>
+        <div class="info-card">
+          <div class="info-step">4</div>
+          <div class="info-body">
+            <div class="info-title">Arena Gating</div>
+            <div class="info-text">New models only replace the best if they win enough games — no regressions.</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
